@@ -20,8 +20,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.core.config import get_settings
-from app.core.mail_encryption import decrypt_or_raise, encrypt_secret
 from app.modules.mail import imap
+from app.modules.mail.config import get_mail_settings
+from app.modules.mail.encryption import decrypt_or_raise, encrypt_secret
 from app.modules.mail.models import (
     MailAccount,
     MailAttachment,
@@ -798,7 +799,7 @@ async def delete_account(db: AsyncSession, account: MailAccount) -> None:
 
 
 def _smtp_configured(settings) -> bool:
-    return bool(getattr(settings, "MAIL_SMTP_HOST", "") and getattr(settings, "MAIL_SMTP_USERNAME", ""))
+    return bool(get_mail_settings().MAIL_SMTP_HOST and get_mail_settings().MAIL_SMTP_USERNAME)
 
 
 def _send_via_smtp(
@@ -881,13 +882,13 @@ async def send_email(
         if not _smtp_configured(settings):
             raise RuntimeError("SMTP not configured. Set MAIL_SMTP_HOST and MAIL_SMTP_USERNAME.")
         server = {
-            "host": settings.MAIL_SMTP_HOST,
-            "port": int(settings.MAIL_SMTP_PORT),
-            "username": settings.MAIL_SMTP_USERNAME,
-            "password": settings.MAIL_SMTP_PASSWORD,
-            "use_tls": bool(getattr(settings, "MAIL_SMTP_USE_TLS", True)),
-            "from_email": from_email or settings.MAIL_SMTP_USERNAME,
-            "from_name": getattr(settings, "MAIL_SENDER_NAME", "") or None,
+            "host": get_mail_settings().MAIL_SMTP_HOST,
+            "port": int(get_mail_settings().MAIL_SMTP_PORT),
+            "username": get_mail_settings().MAIL_SMTP_USERNAME,
+            "password": get_mail_settings().MAIL_SMTP_PASSWORD,
+            "use_tls": bool(get_mail_settings().MAIL_SMTP_USE_TLS),
+            "from_email": from_email or get_mail_settings().MAIL_SMTP_USERNAME,
+            "from_name": get_mail_settings().MAIL_SENDER_NAME or None,
         }
 
     domain = server["from_email"].rpartition("@")[2] or "netsanctum.local"

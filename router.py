@@ -6,11 +6,11 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.config import get_settings
 from app.core.database import get_db
 from app.core.security import get_current_user, redis_client
 from app.core.templates import templates
 from app.modules.mail import services, tasks
+from app.modules.mail.config import get_mail_settings
 from app.modules.mail.schemas import (
     AttachmentResponse,
     ContactCreate,
@@ -288,9 +288,8 @@ async def api_create_message(
         raise HTTPException(status_code=502, detail=f"Письмо не отправлено: {exc}") from exc
 
     sent_folder = await services.get_or_create_folder(db, user.id, "sent", is_system=True)
-    settings = get_settings()
-    sender_email = (account.email_address if account else getattr(settings, "MAIL_SMTP_USERNAME", "")) or None
-    sender_name = (account.name if account else getattr(settings, "MAIL_SENDER_NAME", "")) or None
+    sender_email = (account.email_address if account else get_mail_settings().MAIL_SMTP_USERNAME) or None
+    sender_name = (account.name if account else get_mail_settings().MAIL_SENDER_NAME) or None
     return await services.create_message(
         db,
         user.id,
@@ -431,12 +430,11 @@ async def api_delete_contact(
 
 @router.get("/api/mail/smtp", response_model=SmtpConfigResponse)
 async def api_get_smtp_config(user=Depends(get_current_user)):
-    settings = get_settings()
     return SmtpConfigResponse(
-        host=getattr(settings, "MAIL_SMTP_HOST", ""),
-        port=int(getattr(settings, "MAIL_SMTP_PORT", 587)),
-        username=getattr(settings, "MAIL_SMTP_USERNAME", ""),
-        use_tls=bool(getattr(settings, "MAIL_SMTP_USE_TLS", True)),
+        host=get_mail_settings().MAIL_SMTP_HOST,
+        port=int(get_mail_settings().MAIL_SMTP_PORT),
+        username=get_mail_settings().MAIL_SMTP_USERNAME,
+        use_tls=bool(get_mail_settings().MAIL_SMTP_USE_TLS),
     )
 
 
